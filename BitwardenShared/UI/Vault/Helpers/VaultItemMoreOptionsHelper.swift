@@ -294,6 +294,21 @@ class DefaultVaultItemMoreOptionsHelper: VaultItemMoreOptionsHelper {
             }
         case let .launch(url):
             handleOpenURL(url.sanitized)
+        case let .sendToDongle(field, cipherId, requiresMasterPasswordReprompt):
+            // Send password needs the same master password re-prompt as Copy password.
+            let navigateBlock = {
+                self.coordinator.navigate(
+                    to: .dongleSend(cipherId: cipherId, field: field),
+                    context: DongleSendToastDelegate(handleDisplayToast: handleDisplayToast),
+                )
+            }
+            if requiresMasterPasswordReprompt {
+                await masterPasswordRepromptHelper.repromptForMasterPasswordIfNeeded(cipherView: cipherView) {
+                    navigateBlock()
+                }
+            } else {
+                navigateBlock()
+            }
         case let .unarchive(cipher):
             await masterPasswordRepromptHelper.repromptForMasterPasswordIfNeeded(cipherView: cipherView) {
                 await self.performOperationAndShowToast(

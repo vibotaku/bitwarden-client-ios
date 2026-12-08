@@ -377,8 +377,8 @@ class VaultItemMoreOptionsHelperTests: BitwardenTestCase { // swiftlint:disable:
 
         let alert = try XCTUnwrap(coordinator.alertShown.last)
         XCTAssertEqual(alert.title, "Bitwarden")
-        XCTAssertEqual(alert.alertActions.count, 7)
-        XCTAssertEqual(alert.alertActions[3].title, Localizations.copyPassword)
+        XCTAssertEqual(alert.alertActions.count, 9)
+        XCTAssertEqual(alert.alertActions[4].title, Localizations.copyPassword)
 
         // Test the functionality of the copy user name and password buttons.
 
@@ -389,7 +389,7 @@ class VaultItemMoreOptionsHelperTests: BitwardenTestCase { // swiftlint:disable:
         pasteboardService.copyReceivedString = nil
 
         // Copy password copies the user's password.
-        let copyPasswordAction = try XCTUnwrap(alert.alertActions[3])
+        let copyPasswordAction = try XCTUnwrap(alert.alertActions[4])
         await copyPasswordAction.handler?(copyPasswordAction, [])
 
         // Validate master password re-prompt is shown.
@@ -780,15 +780,17 @@ class VaultItemMoreOptionsHelperTests: BitwardenTestCase { // swiftlint:disable:
 
         let alert = try XCTUnwrap(coordinator.alertShown.last)
         XCTAssertEqual(alert.title, "Bitwarden")
-        XCTAssertEqual(alert.alertActions.count, 8)
+        XCTAssertEqual(alert.alertActions.count, 10)
         XCTAssertEqual(alert.alertActions[0].title, Localizations.view)
         XCTAssertEqual(alert.alertActions[1].title, Localizations.edit)
         XCTAssertEqual(alert.alertActions[2].title, Localizations.copyUsername)
-        XCTAssertEqual(alert.alertActions[3].title, Localizations.copyPassword)
-        XCTAssertEqual(alert.alertActions[4].title, Localizations.copyTotp)
-        XCTAssertEqual(alert.alertActions[5].title, Localizations.launch)
-        XCTAssertEqual(alert.alertActions[6].title, Localizations.archive)
-        XCTAssertEqual(alert.alertActions[7].title, Localizations.cancel)
+        XCTAssertEqual(alert.alertActions[3].title, Localizations.sendUsernameToDongle)
+        XCTAssertEqual(alert.alertActions[4].title, Localizations.copyPassword)
+        XCTAssertEqual(alert.alertActions[5].title, Localizations.sendPasswordToDongle)
+        XCTAssertEqual(alert.alertActions[6].title, Localizations.copyTotp)
+        XCTAssertEqual(alert.alertActions[7].title, Localizations.launch)
+        XCTAssertEqual(alert.alertActions[8].title, Localizations.archive)
+        XCTAssertEqual(alert.alertActions[9].title, Localizations.cancel)
 
         // Test the functionality of the buttons.
 
@@ -808,17 +810,17 @@ class VaultItemMoreOptionsHelperTests: BitwardenTestCase { // swiftlint:disable:
         XCTAssertEqual(pasteboardService.copyReceivedString, "username")
 
         // Copy password copies the user's username.
-        let copyPasswordAction = try XCTUnwrap(alert.alertActions[3])
+        let copyPasswordAction = try XCTUnwrap(alert.alertActions[4])
         await copyPasswordAction.handler?(copyPasswordAction, [])
         XCTAssertEqual(pasteboardService.copyReceivedString, "password")
 
         // Copy TOTP copies the user's TOTP code.
-        let copyTotpAction = try XCTUnwrap(alert.alertActions[4])
+        let copyTotpAction = try XCTUnwrap(alert.alertActions[6])
         await copyTotpAction.handler?(copyPasswordAction, [])
         XCTAssertEqual(pasteboardService.copyReceivedString, "123321")
 
         // Launch action set's the url to open.
-        let launchAction = try XCTUnwrap(alert.alertActions[5])
+        let launchAction = try XCTUnwrap(alert.alertActions[7])
         await launchAction.handler?(launchAction, [])
         XCTAssertEqual(urlToOpen, .example)
     }
@@ -1104,6 +1106,59 @@ class VaultItemMoreOptionsHelperTests: BitwardenTestCase { // swiftlint:disable:
         )
 
         XCTAssertEqual(pasteboardService.copyReceivedString, "username")
+    }
+
+    /// `performMoreOptionsAction(_:for:...)` with `.sendUsernameToDongle` navigates to the dongle
+    /// send screen without a master password re-prompt, and shows "Username sent" when it's done.
+    @MainActor
+    func test_performMoreOptionsAction_sendUsernameToDongle() async throws {
+        stateService.activeAccount = .fixture()
+        masterPasswordRepromptHelper.repromptForMasterPasswordAutoComplete = false
+        let cipherView = CipherView.loginFixture(id: "1", login: .fixture(username: "username"), reprompt: .password)
+        vaultRepository.fetchCipherResult = .success(cipherView)
+        let item = try XCTUnwrap(VaultListItem(cipherListView: .fixture()))
+
+        var toasts = [Toast]()
+        await subject.performMoreOptionsAction(
+            .sendUsernameToDongle,
+            for: item,
+            delegate: nil,
+            handleDisplayToast: { toasts.append($0) },
+            handleNavigateToPremiumUpgrade: {},
+            handleOpenURL: { _ in },
+        )
+
+        XCTAssertNil(masterPasswordRepromptHelper.repromptForMasterPasswordCipherView)
+        XCTAssertEqual(coordinator.routes.last, .dongleSend(cipherId: "1", field: .username))
+        let delegate = try XCTUnwrap(coordinator.contexts.last as? DongleSendDelegate)
+        delegate.dongleSendCompleted(field: .username)
+        XCTAssertEqual(toasts, [Toast(title: Localizations.usernameSent)])
+    }
+
+    /// `performMoreOptionsAction(_:for:...)` with `.sendPasswordToDongle` requires the same master
+    /// password re-prompt as Copy password before navigating to the dongle send screen.
+    @MainActor
+    func test_performMoreOptionsAction_sendPasswordToDongle_passwordReprompt() async throws {
+        stateService.activeAccount = .fixture()
+        masterPasswordRepromptHelper.repromptForMasterPasswordAutoComplete = false
+        let cipherView = CipherView.loginFixture(id: "1", login: .fixture(password: "secret"), reprompt: .password)
+        vaultRepository.fetchCipherResult = .success(cipherView)
+        let item = try XCTUnwrap(VaultListItem(cipherListView: .fixture()))
+
+        await subject.performMoreOptionsAction(
+            .sendPasswordToDongle,
+            for: item,
+            delegate: nil,
+            handleDisplayToast: { _ in },
+            handleNavigateToPremiumUpgrade: {},
+            handleOpenURL: { _ in },
+        )
+
+        XCTAssertEqual(masterPasswordRepromptHelper.repromptForMasterPasswordCipherView, cipherView)
+        XCTAssertTrue(coordinator.routes.isEmpty)
+
+        await masterPasswordRepromptHelper.repromptForMasterPasswordCompletion?()
+        XCTAssertEqual(coordinator.routes.last, .dongleSend(cipherId: "1", field: .password))
     }
 
     /// `performMoreOptionsAction(_:for:...)` with `.copyPassword` presents the master password

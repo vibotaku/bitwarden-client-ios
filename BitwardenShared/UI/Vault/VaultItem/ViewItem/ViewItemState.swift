@@ -19,6 +19,18 @@ struct ViewItemState: Equatable, Sendable {
         }
     }
 
+    /// Whether the login's password can be sent to a T-Dongle-S3 (the same rule as copying it).
+    var canSendPasswordToDongle: Bool {
+        guard let item = loadingState.data, item.type == .login else { return false }
+        return item.loginState.canViewPassword && !item.loginState.password.isEmpty
+    }
+
+    /// Whether the login's username can be sent to a T-Dongle-S3 (the same rule as copying it).
+    var canSendUsernameToDongle: Bool {
+        guard let item = loadingState.data, item.type == .login else { return false }
+        return !item.loginState.username.isEmpty
+    }
+
     /// Whether the cipher can be edited.
     var canEdit: Bool {
         loadingState.data?.cipher.deletedDate == nil

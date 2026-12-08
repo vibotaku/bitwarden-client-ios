@@ -1317,3 +1317,53 @@
 "SetUpBiometricsToQuicklyAccessDescriptionLong" = "Set up biometrics to quickly access your vault and autofill your logins. Go to Settings for additional unlock options.";
 /* Field name used in the validation alert shown when saving a Send without a name. */
 "SendName" = "Send name";
+/* Option to send a login's username to a T-Dongle-S3 over Bluetooth, which types it on the computer it's plugged into. */
+"SendUsernameToDongle" = "Send username";
+/* Option to send a login's password to a T-Dongle-S3 over Bluetooth, which types it on the computer it's plugged into. */
+"SendPasswordToDongle" = "Send password";
+/* Toast shown after a username was sent to and typed by a T-Dongle-S3. */
+"UsernameSent" = "Username sent";
+/* Toast shown after a password was sent to and typed by a T-Dongle-S3. */
+"PasswordSent" = "Password sent";
+/* Instructions on the screen that scans a T-Dongle-S3's QR code. */
+"PointYourCameraAtTheQRCodeOnYourDongle" = "Point your camera at the QR code on your dongle.";
+/* Loading message while a username or password is sent to a T-Dongle-S3. */
+"SendingToDongle" = "Sending to dongle…";
+/* Error shown when the scanned QR code is not a T-Dongle-S3 code. */
+"ThisIsNotADongleQRCode" = "This isn’t a dongle QR code. Scan the code shown on your T-Dongle-S3.";
+/* Error shown when the camera can't be started on the dongle scan screen. */
+"CouldNotStartTheCamera" = "Couldn’t start the camera.";
+/* Title of the alert asking for camera access to scan a T-Dongle-S3's QR code. */
+"AllowCameraAccess" = "Allow camera access";
+/* Message of the alert asking for camera access to scan a T-Dongle-S3's QR code. */
+"ToScanYourDongleQRCodeWeNeedAccessToYourCamera" = "To scan your dongle’s QR code, we’ll need access to your camera. You can change this anytime in Settings.";
+/* Title of the alert asking for Bluetooth access to send to a T-Dongle-S3. */
+"AllowBluetoothAccess" = "Allow Bluetooth access";
+/* Message shown when Bluetooth access is needed to send to a T-Dongle-S3. */
+"ToSendToYourDongleWeNeedBluetoothAccess" = "To send to your dongle, we’ll need access to Bluetooth. You can change this anytime in Settings.";
+/* Error shown when the login field to send to a T-Dongle-S3 is empty. */
+"ThisFieldIsEmptySoThereIsNothingToSend" = "This field is empty, so there’s nothing to send.";
+/* Error shown when text is too long for a T-Dongle-S3. */
+"TheDongleCanTypeAtMost256Characters" = "The dongle can type at most 256 characters. Nothing was typed.";
+/* Error shown when text has characters a T-Dongle-S3 can't type. */
+"TheDongleCanOnlyTypePrintableUSASCIICharacters" = "The dongle can only type printable US-ASCII characters. Nothing was typed.";
+/* Error shown when the device doesn't support Bluetooth Low Energy. */
+"ThisDeviceDoesNotSupportBluetoothLowEnergy" = "This device doesn’t support Bluetooth Low Energy.";
+/* Error shown when Bluetooth is turned off while sending to a T-Dongle-S3. */
+"BluetoothIsOffTurnItOnAndTryAgain" = "Bluetooth is off. Turn it on and try again.";
+/* Error shown when the T-Dongle-S3 can't be found over Bluetooth. */
+"CouldNotFindTheDongle" = "Couldn’t find the dongle. Make sure it’s plugged in and nearby, then scan again.";
+/* Error shown when connecting to a T-Dongle-S3 fails. */
+"CouldNotConnectToTheDongle" = "Couldn’t connect to the dongle. Scan the QR code and try again.";
+/* Error shown when a T-Dongle-S3 doesn't report a result in time. */
+"TheDongleDidNotRespondInTime" = "The dongle didn’t respond in time. Check whether it typed the text before trying again.";
+/* Error shown when a T-Dongle-S3 can't decrypt the message. */
+"TheDongleCouldNotReadTheMessage" = "The dongle couldn’t read the message. Its QR code may have changed, so scan it again.";
+/* Error shown when a T-Dongle-S3 has already received the message. */
+"TheDongleAlreadyReceivedThisMessage" = "The dongle already received this message. Scan the QR code again.";
+/* Error shown when a T-Dongle-S3 is busy. */
+"TheDongleIsStillTyping" = "The dongle is still typing, or it isn’t connected to a computer. Wait a moment, then scan again.";
+/* Error shown when a T-Dongle-S3 sends an unknown response. */
+"TheDongleSentAnUnexpectedResponse" = "The dongle sent an unexpected response. Nothing may have been typed.";
+/* Title of the screen that scans a T-Dongle-S3's QR code. */
+"ScanDongleQRCode" = "Scan dongle QR code";

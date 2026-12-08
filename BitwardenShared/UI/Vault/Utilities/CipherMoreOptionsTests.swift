@@ -62,7 +62,17 @@ struct CipherMoreOptionsTests {
         )
         #expect(
             withData.applicableMoreOptionsActionKinds(hasPremium: true)
-                == [.view, .edit, .copyUsername, .copyPassword, .copyTotp, .launch, .archive],
+                == [
+                    .view,
+                    .edit,
+                    .copyUsername,
+                    .sendUsernameToDongle,
+                    .copyPassword,
+                    .sendPasswordToDongle,
+                    .copyTotp,
+                    .launch,
+                    .archive,
+                ],
         )
     }
 

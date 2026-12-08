@@ -27,6 +27,12 @@ struct VaultItemManagementMenuView: View {
     /// The flag for whether to show the restore option.
     let isRestoreEnabled: Bool
 
+    /// The flag for whether to show the option to send the password to a T-Dongle-S3.
+    var isSendPasswordToDongleEnabled = false
+
+    /// The flag for whether to show the option to send the username to a T-Dongle-S3.
+    var isSendUsernameToDongleEnabled = false
+
     /// The flag for whether to show the unarchive option.
     let isUnarchiveEnabled: Bool
 
@@ -38,6 +44,20 @@ struct VaultItemManagementMenuView: View {
 
     var body: some View {
         Menu {
+            if isSendUsernameToDongleEnabled {
+                Button(Localizations.sendUsernameToDongle) {
+                    store.send(.sendUsernameToDongle)
+                }
+                .accessibilityIdentifier("SendUsernameToDongleButton")
+            }
+
+            if isSendPasswordToDongleEnabled {
+                Button(Localizations.sendPasswordToDongle) {
+                    store.send(.sendPasswordToDongle)
+                }
+                .accessibilityIdentifier("SendPasswordToDongleButton")
+            }
+
             if isRestoreEnabled {
                 Button(Localizations.restore) {
                     store.send(.restore)

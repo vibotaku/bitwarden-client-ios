@@ -99,6 +99,9 @@ public class ServiceContainer: Services { // swiftlint:disable:this type_body_le
     /// The service to make and use the device auth key.
     let deviceAuthKeyService: DeviceAuthKeyService
 
+    /// The service used to send a login field to a T-Dongle-S3 over Bluetooth.
+    let dongleSendService: DongleSendService
+
     /// The service used by the application to manage the environment settings.
     public let environmentService: EnvironmentService
 
@@ -279,6 +282,7 @@ public class ServiceContainer: Services { // swiftlint:disable:this type_body_le
     ///   - configService: The service to get server-specified configuration.
     ///   - deviceAPIService: The service used by the application to make device API requests.
     ///   - deviceAuthKeyService: The service to make and use the device auth key.
+    ///   - dongleSendService: The service used to send a login field to a T-Dongle-S3 over Bluetooth.
     ///   - environmentService: The service used by the application to manage the environment settings.
     ///   - errorReportBuilder: A helper for building an error report containing the details of an
     ///     error that occurred.
@@ -357,6 +361,7 @@ public class ServiceContainer: Services { // swiftlint:disable:this type_body_le
         configService: ConfigService,
         deviceAPIService: DeviceAPIService,
         deviceAuthKeyService: DeviceAuthKeyService,
+        dongleSendService: DongleSendService,
         environmentService: EnvironmentService,
         errorReportBuilder: ErrorReportBuilder,
         errorReporter: ErrorReporter,
@@ -430,6 +435,7 @@ public class ServiceContainer: Services { // swiftlint:disable:this type_body_le
         self.configService = configService
         self.deviceAPIService = deviceAPIService
         self.deviceAuthKeyService = deviceAuthKeyService
+        self.dongleSendService = dongleSendService
         self.environmentService = environmentService
         self.errorReportBuilder = errorReportBuilder
         self.errorReporter = errorReporter
@@ -1232,6 +1238,7 @@ public class ServiceContainer: Services { // swiftlint:disable:this type_body_le
             configService: configService,
             deviceAPIService: apiService,
             deviceAuthKeyService: deviceAuthKeyService,
+            dongleSendService: DefaultDongleSendService(timeProvider: timeProvider),
             environmentService: environmentService,
             errorReportBuilder: errorReportBuilder,
             errorReporter: errorReporter,
