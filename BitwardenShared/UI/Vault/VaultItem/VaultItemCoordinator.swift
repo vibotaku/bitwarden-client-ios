@@ -1,4 +1,5 @@
 import BitwardenKit
+import BitwardenResources
 import BitwardenSdk
 import SwiftUI
 
@@ -29,6 +30,8 @@ class VaultItemCoordinator: NSObject, Coordinator, HasStackNavigator { // swiftl
         & HasBillingService
         & HasCardTextParser
         & HasConfigService
+        & HasDongleCameraService
+        & HasDongleSendService
         & HasEnvironmentService
         & HasErrorAlertServices.ErrorAlertServices
         & HasEventService
@@ -125,6 +128,8 @@ class VaultItemCoordinator: NSObject, Coordinator, HasStackNavigator { // swiftl
             stackNavigator?.dismiss(animated: true, completion: {
                 onDismiss?.action()
             })
+        case let .dongleSend(cipherId, field):
+            showDongleSend(cipherId: cipherId, field: field, delegate: context as? DongleSendDelegate)
         case let .editCollections(cipher):
             showEditCollections(cipher: cipher, delegate: context as? EditCollectionsProcessorDelegate)
         case let .editItem(cipher, hasPremium):
@@ -267,6 +272,40 @@ class VaultItemCoordinator: NSObject, Coordinator, HasStackNavigator { // swiftl
 
         await coordinator.handleEvent(.showScanCode, context: self)
         stackNavigator?.present(navigationController, overFullscreen: true)
+    }
+
+    /// Shows the screen that scans a T-Dongle-S3's QR code and sends a login field to it.
+    ///
+    /// If this coordinator already shows a screen (the view item screen), the scan screen is
+    /// presented modally with its own coordinator, so alerts and the loading overlay show on it.
+    ///
+    /// - Parameters:
+    ///   - cipherId: The id of the cipher whose field is sent.
+    ///   - field: The field to send.
+    ///   - delegate: The delegate notified after a successful send.
+    ///
+    private func showDongleSend(cipherId: String, field: DongleField, delegate: DongleSendDelegate?) {
+        guard let stackNavigator else { return }
+        guard appExtensionDelegate?.isInAppExtension != true else {
+            // Extensions don't allow camera access or declare Bluetooth usage.
+            showAlert(.defaultAlert(title: Localizations.couldNotStartTheCamera))
+            return
+        }
+        guard stackNavigator.isEmpty else {
+            let navigationController = module.makeNavigationController()
+            let coordinator = module.makeVaultItemCoordinator(stackNavigator: navigationController)
+            coordinator.start()
+            coordinator.navigate(to: .dongleSend(cipherId: cipherId, field: field), context: delegate)
+            stackNavigator.present(navigationController)
+            return
+        }
+        let processor = DongleSendProcessor(
+            coordinator: asAnyCoordinator(),
+            delegate: delegate,
+            services: services,
+            state: DongleSendState(cipherId: cipherId, field: field),
+        )
+        stackNavigator.replace(DongleSendView(store: Store(processor: processor)))
     }
 
     /// Shows the clone item screen.

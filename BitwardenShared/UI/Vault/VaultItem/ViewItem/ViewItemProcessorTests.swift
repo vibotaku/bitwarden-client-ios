@@ -1642,6 +1642,52 @@ class ViewItemProcessorTests: BitwardenTestCase { // swiftlint:disable:this type
         XCTAssertEqual(coordinator.routes.last, .attachments(cipher))
     }
 
+    /// `receive(_:)` with `.morePressed(.sendPasswordToDongle)` navigates to the dongle send screen,
+    /// and the processor shows "Password sent" when it's done.
+    @MainActor
+    func test_receive_morePressed_sendPasswordToDongle() throws {
+        let cipher = CipherView.loginFixture(id: "1", login: .fixture(password: "password", username: "user"))
+        subject.state.loadingState = try .data(XCTUnwrap(CipherItemState(existing: cipher, hasPremium: true)))
+        XCTAssertTrue(subject.state.canSendPasswordToDongle)
+        XCTAssertTrue(subject.state.canSendUsernameToDongle)
+
+        subject.receive(.morePressed(.sendPasswordToDongle))
+
+        XCTAssertEqual(coordinator.routes.last, .dongleSend(cipherId: "1", field: .password))
+        XCTAssertIdentical(coordinator.contexts.last as? ViewItemProcessor, subject)
+
+        subject.dongleSendCompleted(field: .password)
+        XCTAssertEqual(subject.state.toast, Toast(title: Localizations.passwordSent))
+    }
+
+    /// `receive(_:)` with `.morePressed(.sendUsernameToDongle)` navigates to the dongle send screen.
+    @MainActor
+    func test_receive_morePressed_sendUsernameToDongle() throws {
+        let cipher = CipherView.loginFixture(id: "1", login: .fixture(username: "user"))
+        subject.state.loadingState = try .data(XCTUnwrap(CipherItemState(existing: cipher, hasPremium: true)))
+
+        subject.receive(.morePressed(.sendUsernameToDongle))
+
+        XCTAssertEqual(coordinator.routes.last, .dongleSend(cipherId: "1", field: .username))
+        subject.dongleSendCompleted(field: .username)
+        XCTAssertEqual(subject.state.toast, Toast(title: Localizations.usernameSent))
+    }
+
+    /// `receive(_:)` with `.morePressed(.sendPasswordToDongle)` does nothing when the password
+    /// can't be viewed, the same rule as copying it.
+    @MainActor
+    func test_receive_morePressed_sendPasswordToDongle_hiddenPassword() throws {
+        let cipher = CipherView.loginFixture(id: "1", login: .fixture(password: "password"), viewPassword: false)
+        subject.state.loadingState = try .data(XCTUnwrap(CipherItemState(existing: cipher, hasPremium: true)))
+        XCTAssertFalse(subject.state.canSendPasswordToDongle)
+        XCTAssertFalse(subject.state.canSendUsernameToDongle)
+
+        subject.receive(.morePressed(.sendPasswordToDongle))
+        subject.receive(.morePressed(.sendUsernameToDongle))
+
+        XCTAssertTrue(coordinator.routes.isEmpty)
+    }
+
     /// `receive(_:)` with `.morePressed(.clone)` navigates the user to the move to
     /// clone item view.
     @MainActor

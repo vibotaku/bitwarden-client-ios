@@ -1030,6 +1030,9 @@ enum MoreOptionsAction: Equatable {
     /// Launch the `url` in the device's browser.
     case launch(url: URL)
 
+    /// Scan a T-Dongle-S3's QR code and send the `field` of the cipher with `cipherId` to it.
+    case sendToDongle(field: DongleField, cipherId: String, requiresMasterPasswordReprompt: Bool)
+
     /// Unarchives a  cipher.
     case unarchive(cipherView: CipherView)
 

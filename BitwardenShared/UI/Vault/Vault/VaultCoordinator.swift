@@ -225,6 +225,12 @@ final class VaultCoordinator: Coordinator, HasStackNavigator { // swiftlint:disa
             showAutofillList()
         case let .autofillListForGroup(group):
             showAutofillListForGroup(group)
+        case let .dongleSend(cipherId, field):
+            let navigationController = module.makeNavigationController()
+            let coordinator = module.makeVaultItemCoordinator(stackNavigator: navigationController)
+            coordinator.start()
+            coordinator.navigate(to: .dongleSend(cipherId: cipherId, field: field), context: context)
+            stackNavigator?.present(navigationController)
         case let .editItem(cipher):
             Task {
                 let hasPremium = await services.vaultRepository.doesActiveAccountHavePremium()

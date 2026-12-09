@@ -546,6 +546,9 @@ final class AddEditItemProcessor: StateProcessor<// swiftlint:disable:this type_
         case .restore:
             // No-op: the restore button isn't shown when editing an item.
             break
+        case .sendPasswordToDongle, .sendUsernameToDongle:
+            // No-op: the send to dongle options aren't shown when editing an item.
+            break
         }
     }
 

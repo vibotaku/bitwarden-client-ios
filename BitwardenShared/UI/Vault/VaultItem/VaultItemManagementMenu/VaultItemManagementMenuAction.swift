@@ -16,4 +16,10 @@ enum VaultItemManagementMenuAction: Equatable {
 
     /// The restore option was tapped.
     case restore
+
+    /// The send password option was tapped, which sends the password to a T-Dongle-S3.
+    case sendPasswordToDongle
+
+    /// The send username option was tapped, which sends the username to a T-Dongle-S3.
+    case sendUsernameToDongle
 }

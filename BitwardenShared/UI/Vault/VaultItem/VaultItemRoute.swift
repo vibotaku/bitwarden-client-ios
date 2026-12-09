@@ -48,6 +48,14 @@ enum VaultItemRoute: Equatable, Hashable {
     ///
     case dismiss(_ action: DismissAction? = nil)
 
+    /// A route to the screen that scans a T-Dongle-S3's QR code and sends a login field to it.
+    ///
+    /// - Parameters:
+    ///   - cipherId: The id of the cipher whose field is sent.
+    ///   - field: The field to send.
+    ///
+    case dongleSend(cipherId: String, field: DongleField)
+
     /// A route to edit the collections of a cipher.
     case editCollections(CipherView)
 

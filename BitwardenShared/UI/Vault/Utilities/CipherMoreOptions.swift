@@ -66,6 +66,12 @@ enum MoreOptionsActionKind: CaseIterable, Equatable {
     /// Launch the cipher's URI.
     case launch
 
+    /// Send the cipher's password to a T-Dongle-S3.
+    case sendPasswordToDongle
+
+    /// Send the cipher's username to a T-Dongle-S3.
+    case sendUsernameToDongle
+
     /// Unarchive the cipher.
     case unarchive
 
@@ -93,6 +99,8 @@ enum MoreOptionsActionKind: CaseIterable, Equatable {
         case .copyUsername: Localizations.copyUsername
         case .edit: Localizations.edit
         case .launch: Localizations.launch
+        case .sendPasswordToDongle: Localizations.sendPasswordToDongle
+        case .sendUsernameToDongle: Localizations.sendUsernameToDongle
         case .unarchive: Localizations.unarchive
         case .view: Localizations.view
         }
@@ -229,6 +237,12 @@ enum MoreOptionsActionKind: CaseIterable, Equatable {
         case .launch:
             guard let uri = cipherView.login?.uris?.first?.uri, let url = URL(string: uri) else { return nil }
             return .launch(url: url)
+        case .sendPasswordToDongle:
+            guard let cipherId = cipherView.id, cipherView.login?.password?.isEmpty == false else { return nil }
+            return .sendToDongle(field: .password, cipherId: cipherId, requiresMasterPasswordReprompt: true)
+        case .sendUsernameToDongle:
+            guard let cipherId = cipherView.id, cipherView.login?.username?.isEmpty == false else { return nil }
+            return .sendToDongle(field: .username, cipherId: cipherId, requiresMasterPasswordReprompt: false)
         case .unarchive:
             return .unarchive(cipherView: cipherView)
         case .view:
@@ -267,7 +281,10 @@ extension CipherListView {
             if copyableFields.contains(.cardSecurityCode) { kinds.append(.copySecurityCode) }
         case let .login(loginListView):
             if copyableFields.contains(.loginUsername) { kinds.append(.copyUsername) }
+            // Sending to a dongle follows the same rules as copying.
+            if copyableFields.contains(.loginUsername) { kinds.append(.sendUsernameToDongle) }
             if copyableFields.contains(.loginPassword), viewPassword { kinds.append(.copyPassword) }
+            if copyableFields.contains(.loginPassword), viewPassword { kinds.append(.sendPasswordToDongle) }
             if copyableFields.contains(.loginTotp), hasPremium || organizationUseTotp {
                 kinds.append(.copyTotp)
             }

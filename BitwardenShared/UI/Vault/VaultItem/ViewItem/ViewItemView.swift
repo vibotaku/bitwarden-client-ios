@@ -90,6 +90,8 @@ struct ViewItemView: View {
                     isDeleteEnabled: isDeleteEnabled,
                     isMoveToOrganizationEnabled: isMoveToOrganizationEnabled,
                     isRestoreEnabled: isRestoredEnabled,
+                    isSendPasswordToDongleEnabled: store.state.canSendPasswordToDongle,
+                    isSendUsernameToDongleEnabled: store.state.canSendUsernameToDongle,
                     isUnarchiveEnabled: isUnarchiveEnabled,
                     isVfo1FoundationFeatureFlagEnabled: isVfo1FoundationFeatureFlagEnabled,
                     store: store.child(

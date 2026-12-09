@@ -535,6 +535,12 @@ private extension ViewItemProcessor {
             coordinator.navigate(to: .moveToOrganization(cipher), context: self)
         case .restore:
             showRestoreItemConfirmation()
+        case .sendPasswordToDongle:
+            guard state.canSendPasswordToDongle, let cipherId = cipher.id else { return }
+            coordinator.navigate(to: .dongleSend(cipherId: cipherId, field: .password), context: self)
+        case .sendUsernameToDongle:
+            guard state.canSendUsernameToDongle, let cipherId = cipher.id else { return }
+            coordinator.navigate(to: .dongleSend(cipherId: cipherId, field: .username), context: self)
         }
     }
 
@@ -819,5 +825,13 @@ extension ViewItemProcessor: EditCollectionsProcessorDelegate {
 extension ViewItemProcessor: MoveToOrganizationProcessorDelegate {
     func didMoveCipher(_ cipher: CipherView, to organization: CipherOwner) {
         state.toast = Toast(title: Localizations.movedItemToOrg(cipher.name, organization.localizedName))
+    }
+}
+
+// MARK: - DongleSendDelegate
+
+extension ViewItemProcessor: DongleSendDelegate {
+    func dongleSendCompleted(field: DongleField) {
+        state.toast = Toast(title: field.sentMessage)
     }
 } // swiftlint:disable:this file_length
