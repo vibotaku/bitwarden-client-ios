@@ -49,7 +49,11 @@ struct DongleSendView: View {
     private var content: some View {
         ZStack {
             if let session = store.state.cameraSession {
-                CameraPreviewView(session: session)
+                DongleCameraPreviewView(session: session) { devicePoint in
+                    Task {
+                        await store.perform(.focusTapped(devicePoint: devicePoint))
+                    }
+                }
             }
             GeometryReader { proxy in
                 VStack(spacing: 0) {
@@ -65,19 +69,56 @@ struct DongleSendView: View {
                         .opacity(0.5)
                         .frame(height: proxy.size.height / 3)
                         .overlay {
-                            Text(Localizations.pointYourCameraAtTheQRCodeOnYourDongle)
-                                .styleGuide(.body)
-                                .multilineTextAlignment(.center)
-                                .dynamicTypeSize(...maxDynamicTypeSize)
-                                .foregroundColor(SharedAsset.Colors.textPrimary.swiftUIColor)
-                                .environment(\.colorScheme, .dark)
-                                .padding(36)
+                            instructions
                         }
                 }
             }
         }
         .edgesIgnoringSafeArea(.horizontal)
         .accessibilityIdentifier("DongleSendScanView")
+    }
+
+    /// The camera toggle and the instructions, under the viewfinder.
+    private var instructions: some View {
+        VStack(spacing: 16) {
+            if store.state.isCloseUpAvailable {
+                lensPicker
+            }
+            Text(Localizations.pointYourCameraAtTheQRCodeOnYourDongle)
+                .styleGuide(.body)
+            Text(store.state.cameraHint)
+                .styleGuide(.subheadline)
+        }
+        .multilineTextAlignment(.center)
+        .dynamicTypeSize(...maxDynamicTypeSize)
+        .foregroundColor(SharedAsset.Colors.textPrimary.swiftUIColor)
+        .environment(\.colorScheme, .dark)
+        .padding(.horizontal, 36)
+    }
+
+    /// The toggle between the close-up and normal cameras.
+    private var lensPicker: some View {
+        Picker(
+            Localizations.camera,
+            selection: Binding(
+                get: { store.state.lens },
+                set: { lens in
+                    Task {
+                        await store.perform(.lensSelected(lens))
+                    }
+                },
+            ),
+        ) {
+            Text(Localizations.dongleCameraCloseUp)
+                .tag(DongleCameraLens.closeUp)
+                .accessibilityIdentifier("DongleCameraCloseUpButton")
+            Text(Localizations.dongleCameraNormal)
+                .tag(DongleCameraLens.normal)
+                .accessibilityIdentifier("DongleCameraNormalButton")
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 280)
+        .accessibilityIdentifier("DongleCameraLensPicker")
     }
 }
 

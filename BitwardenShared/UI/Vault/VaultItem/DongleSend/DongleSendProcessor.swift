@@ -14,6 +14,7 @@ final class DongleSendProcessor: StateProcessor<DongleSendState, DongleSendActio
     // MARK: Types
 
     typealias Services = HasCameraService
+        & HasDongleCameraService
         & HasDongleSendService
         & HasErrorReporter
         & HasVaultRepository
@@ -63,7 +64,11 @@ final class DongleSendProcessor: StateProcessor<DongleSendState, DongleSendActio
         case .appeared:
             await startScanning()
         case .disappeared:
-            services.cameraService.stopCameraSession()
+            services.dongleCameraService.stopCameraSession()
+        case let .focusTapped(devicePoint):
+            services.dongleCameraService.focus(at: devicePoint)
+        case let .lensSelected(lens):
+            await selectLens(lens)
         case let .qrCodeScanned(content):
             await handleScannedCode(content)
         }
@@ -95,17 +100,34 @@ final class DongleSendProcessor: StateProcessor<DongleSendState, DongleSendActio
             )
             return
         }
+        state.isCloseUpAvailable = services.dongleCameraService.isCloseUpAvailable()
         do {
-            state.cameraSession = try await services.cameraService.startCameraSession()
+            state.cameraSession = try await services.dongleCameraService.startCameraSession(lens: state.lens)
         } catch {
             services.errorReporter.log(error: error)
             showAlertAndDismiss(.defaultAlert(title: Localizations.couldNotStartTheCamera))
             return
         }
 
-        for await result in services.cameraService.getScanResultPublisher() {
+        for await result in services.dongleCameraService.getScanResultPublisher() {
             guard let result else { continue }
             await handleScannedCode(result.content)
+        }
+    }
+
+    /// Switches the camera to the close-up or normal lens. If switching fails, the current camera
+    /// keeps running.
+    ///
+    /// - Parameter lens: The lens to switch to.
+    ///
+    private func selectLens(_ lens: DongleCameraLens) async {
+        guard lens != state.lens, state.cameraSession != nil else { return }
+        guard lens == .normal || state.isCloseUpAvailable else { return }
+        do {
+            try await services.dongleCameraService.switchLens(to: lens)
+            state.lens = lens
+        } catch {
+            services.errorReporter.log(error: error)
         }
     }
 

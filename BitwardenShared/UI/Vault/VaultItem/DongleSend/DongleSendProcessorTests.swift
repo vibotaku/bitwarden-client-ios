@@ -17,6 +17,7 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
     var cameraService: MockCameraService!
     var coordinator: MockCoordinator<VaultItemRoute, VaultItemEvent>!
     var delegate: MockDongleSendDelegate!
+    var dongleCameraService: MockDongleCameraService!
     var dongleSendService: MockDongleSendService!
     var errorReporter: MockErrorReporter!
     var subject: DongleSendProcessor!
@@ -33,6 +34,12 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
         cameraService = MockCameraService()
         coordinator = MockCoordinator()
         delegate = MockDongleSendDelegate()
+        dongleCameraService = MockDongleCameraService()
+        dongleCameraService.isCloseUpAvailableReturnValue = true
+        dongleCameraService.startCameraSessionReturnValue = AVCaptureSession()
+        dongleCameraService.getScanResultPublisherReturnValue = MockCameraService.ScanPublisher(nil)
+            .eraseToAnyPublisher()
+            .values
         dongleSendService = MockDongleSendService()
         errorReporter = MockErrorReporter()
         vaultRepository = MockVaultRepository()
@@ -50,6 +57,7 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
         cameraService = nil
         coordinator = nil
         delegate = nil
+        dongleCameraService = nil
         dongleSendService = nil
         errorReporter = nil
         subject = nil
@@ -65,6 +73,7 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
             delegate: delegate,
             services: ServiceContainer.withMocks(
                 cameraService: cameraService,
+                dongleCameraService: dongleCameraService,
                 dongleSendService: dongleSendService,
                 errorReporter: errorReporter,
                 vaultRepository: vaultRepository,
@@ -93,7 +102,7 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
         XCTAssertEqual(alert.title, Localizations.couldNotStartTheCamera)
         coordinator.alertOnDismissed?()
         XCTAssertEqual(coordinator.routes, [.dismiss()])
-        XCTAssertFalse(cameraService.didStart)
+        XCTAssertFalse(dongleCameraService.startCameraSessionCalled)
     }
 
     /// `perform(_:)` with `.appeared` asks to open settings if camera access was denied.
@@ -114,8 +123,7 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
     func test_perform_appeared_scanSends() {
         let publisher = MockCameraService.ScanPublisher(nil)
         cameraService.cameraAuthorizationStatus = .authorized
-        cameraService.startResult = .success(AVCaptureSession())
-        cameraService.resultsPublisher = publisher
+        dongleCameraService.getScanResultPublisherReturnValue = publisher.eraseToAnyPublisher().values
         let task = Task {
             await subject.perform(.appeared)
         }
@@ -124,7 +132,8 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
         waitFor(!coordinator.routes.isEmpty)
         task.cancel()
 
-        XCTAssertTrue(cameraService.didStart)
+        XCTAssertEqual(dongleCameraService.startCameraSessionReceivedLens, .normal)
+        XCTAssertTrue(subject.state.isCloseUpAvailable)
         XCTAssertEqual(dongleSendService.sendReceivedArguments?.text, "hunter2")
         XCTAssertEqual(dongleSendService.sendReceivedArguments?.field, .password)
         XCTAssertEqual(dongleSendService.sendReceivedArguments?.qrCode.dongleId, "4F2E91")
@@ -134,18 +143,87 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
     @MainActor
     func test_perform_appeared_cameraStartFails() async throws {
         cameraService.cameraAuthorizationStatus = .authorized
-        cameraService.startResult = .failure(CameraServiceError.unableToStartCaptureSession)
+        dongleCameraService.startCameraSessionThrowableError = DongleCameraServiceError.unableToStartScanning
         await subject.perform(.appeared)
 
-        XCTAssertEqual(errorReporter.errors as? [CameraServiceError], [.unableToStartCaptureSession])
+        XCTAssertEqual(errorReporter.errors as? [DongleCameraServiceError], [.unableToStartScanning])
         XCTAssertEqual(coordinator.alertShown.last?.title, Localizations.couldNotStartTheCamera)
+    }
+
+    /// `perform(.appeared)` hides the camera toggle on a device without an ultra-wide camera.
+    @MainActor
+    func test_perform_appeared_noCloseUpCamera() {
+        cameraService.cameraAuthorizationStatus = .authorized
+        dongleCameraService.isCloseUpAvailableReturnValue = false
+        let task = Task {
+            await subject.perform(.appeared)
+        }
+        waitFor(subject.state.cameraSession != nil)
+        task.cancel()
+
+        XCTAssertFalse(subject.state.isCloseUpAvailable)
+        XCTAssertEqual(subject.state.cameraHint, Localizations.tapToFocus)
+    }
+
+    /// `perform(.focusTapped)` focuses the camera on the tapped point.
+    @MainActor
+    func test_perform_focusTapped() async {
+        await subject.perform(.focusTapped(devicePoint: CGPoint(x: 0.25, y: 0.75)))
+
+        XCTAssertEqual(dongleCameraService.focusReceivedDevicePoint, CGPoint(x: 0.25, y: 0.75))
+    }
+
+    /// `perform(.lensSelected)` switches to the close-up camera and back.
+    @MainActor
+    func test_perform_lensSelected() async {
+        subject.state.cameraSession = AVCaptureSession()
+        subject.state.isCloseUpAvailable = true
+
+        await subject.perform(.lensSelected(.closeUp))
+        XCTAssertEqual(dongleCameraService.switchLensReceivedLens, .closeUp)
+        XCTAssertEqual(subject.state.lens, .closeUp)
+
+        await subject.perform(.lensSelected(.normal))
+        XCTAssertEqual(dongleCameraService.switchLensReceivedLens, .normal)
+        XCTAssertEqual(subject.state.lens, .normal)
+        XCTAssertEqual(dongleCameraService.switchLensCallsCount, 2)
+    }
+
+    /// `perform(.lensSelected)` does nothing for the camera already in use, before the camera
+    /// started, or for the close-up camera on a device without one.
+    @MainActor
+    func test_perform_lensSelected_ignored() async {
+        await subject.perform(.lensSelected(.closeUp))
+        XCTAssertFalse(dongleCameraService.switchLensCalled)
+
+        subject.state.cameraSession = AVCaptureSession()
+        await subject.perform(.lensSelected(.normal))
+        XCTAssertFalse(dongleCameraService.switchLensCalled)
+
+        subject.state.isCloseUpAvailable = false
+        await subject.perform(.lensSelected(.closeUp))
+        XCTAssertFalse(dongleCameraService.switchLensCalled)
+        XCTAssertEqual(subject.state.lens, .normal)
+    }
+
+    /// `perform(.lensSelected)` keeps the current camera and logs the error if switching fails.
+    @MainActor
+    func test_perform_lensSelected_error() async {
+        subject.state.cameraSession = AVCaptureSession()
+        subject.state.isCloseUpAvailable = true
+        dongleCameraService.switchLensThrowableError = DongleCameraServiceError.unableToAddInput
+
+        await subject.perform(.lensSelected(.closeUp))
+
+        XCTAssertEqual(subject.state.lens, .normal)
+        XCTAssertEqual(errorReporter.errors as? [DongleCameraServiceError], [.unableToAddInput])
     }
 
     /// `perform(_:)` with `.disappeared` stops the camera.
     @MainActor
     func test_perform_disappeared() async {
         await subject.perform(.disappeared)
-        XCTAssertTrue(cameraService.didStop)
+        XCTAssertTrue(dongleCameraService.stopCameraSessionCalled)
     }
 
     /// `perform(_:)` with `.qrCodeScanned` rejects codes that aren't dongle codes, without reading
@@ -343,37 +421,4 @@ final class DongleSendProcessorTests: BitwardenTestCase { // swiftlint:disable:t
         subject.receive(.clearURL)
         XCTAssertNil(subject.state.url)
     }
-
-    /// `navigationTitle` matches the field.
-    @MainActor
-    func test_state_navigationTitle() {
-        let usernameState = DongleSendState(cipherId: "1", field: .username)
-        let passwordState = DongleSendState(cipherId: "1", field: .password)
-        XCTAssertEqual(usernameState.navigationTitle, Localizations.sendUsernameToDongle)
-        XCTAssertEqual(passwordState.navigationTitle, Localizations.sendPasswordToDongle)
-    }
-}
-
-// MARK: - MockDongleSendDelegate
-
-@MainActor
-class MockDongleSendDelegate: DongleSendDelegate {
-    var completedFields = [DongleField]()
-
-    func dongleSendCompleted(field: DongleField) {
-        completedFields.append(field)
-    }
-}
-
-// MARK: - DongleSendEffectTests
-
-final class DongleSendEffectTests: BitwardenTestCase {
-    /// The description of a scanned QR code effect never includes the QR code, which holds the key.
-    func test_description_redactsQRCode() {
-        let content = "BWD1:A1B2C3:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
-        let effect = DongleSendEffect.qrCodeScanned(content)
-        XCTAssertFalse(String(describing: effect).contains("AAECAw"))
-        XCTAssertFalse(String(reflecting: effect).contains("AAECAw"))
-        XCTAssertEqual(effect.description, "qrCodeScanned(<redacted>)")
-    }
-}
+} // swiftlint:disable:this file_length

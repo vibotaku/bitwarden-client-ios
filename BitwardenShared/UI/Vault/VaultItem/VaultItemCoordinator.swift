@@ -30,6 +30,7 @@ class VaultItemCoordinator: NSObject, Coordinator, HasStackNavigator { // swiftl
         & HasBillingService
         & HasCardTextParser
         & HasConfigService
+        & HasDongleCameraService
         & HasDongleSendService
         & HasEnvironmentService
         & HasErrorAlertServices.ErrorAlertServices

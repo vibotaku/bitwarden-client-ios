@@ -30,6 +30,7 @@ typealias Services = HasAPIService
     & HasDebugStateService
     & HasDeviceAPIService
     & HasDeviceAuthKeyService
+    & HasDongleCameraService
     & HasDongleSendService
     & HasEnvironmentService
     & HasErrorReportBuilder
@@ -244,6 +245,13 @@ protocol HasDeviceAPIService {
 protocol HasDeviceAuthKeyService {
     /// The service used by the application to make and use the device passkey.
     var deviceAuthKeyService: DeviceAuthKeyService { get }
+}
+
+/// Protocol for an object that provides a `DongleCameraService`.
+///
+protocol HasDongleCameraService {
+    /// The service used to run the camera that scans a T-Dongle-S3's QR code.
+    var dongleCameraService: DongleCameraService { get }
 }
 
 /// Protocol for an object that provides a `DongleSendService`.

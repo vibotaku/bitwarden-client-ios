@@ -20,10 +20,21 @@ struct DongleSendState: Equatable {
     /// The field that is sent.
     let field: DongleField
 
+    /// Whether the device has a close-up (ultra-wide) camera, so the camera toggle is shown.
+    var isCloseUpAvailable = false
+
+    /// The camera in use.
+    var lens: DongleCameraLens = .normal
+
     /// A URL to open, such as the app's settings.
     var url: URL?
 
     // MARK: Computed Properties
+
+    /// The hint about focusing, shown under the instructions.
+    var cameraHint: String {
+        isCloseUpAvailable ? Localizations.tapToFocusTryCloseUpIfTheCodeLooksBlurry : Localizations.tapToFocus
+    }
 
     /// The title of the screen.
     var navigationTitle: String {

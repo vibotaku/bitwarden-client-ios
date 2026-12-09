@@ -1367,3 +1367,7 @@
 "TheDongleSentAnUnexpectedResponse" = "The dongle sent an unexpected response. Nothing may have been typed.";
 /* Title of the screen that scans a T-Dongle-S3's QR code. */
 "ScanDongleQRCode" = "Scan dongle QR code";
+"DongleCameraCloseUp" = "Close-up";
+"DongleCameraNormal" = "Normal";
+"TapToFocusTryCloseUpIfTheCodeLooksBlurry" = "Tap to focus. Try Close-up if the code looks blurry.";
+"TapToFocus" = "Tap to focus.";
